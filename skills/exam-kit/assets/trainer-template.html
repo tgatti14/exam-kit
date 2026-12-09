@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Exam Case Trainer</title>
+<meta name="claude:search" content="An exam trainer for a business-school course and its case. You pick a deck from colourful cards in a sidebar, flip flashcards on course theory, case facts and how each framework applies, rate each card, take a multiple-choice quiz and write a timed mock exam. Highlighting any passage lets you ask Claude to explain it or answer a question about it, with follow-ups. Apple-style split view with a gradient header, like an iPhone study app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE: calm, friendly, iOS-like exam revision.
+   IDEA: a study app on an iPad: decks as colourful cards on the left, the open deck on the right.
+   PICTURE: the gradient hero with the countdown, then the big flip card.
+   COLOUR and TYPE: system grey ground, white grouped lists, pastel deck cards, blue accent; Geist / SF.
+   LAYOUT: 340px sidebar + 760px page; one pane at a time under 900px with a back button. */
+:root{--bg:#F2F2F7;--surface:#fff;--surface-2:#F4F4F8;--fill:rgba(118,118,128,.12);--fill-2:rgba(118,118,128,.22);--seg-on:#fff;
+--ink:#0B0B10;--ink-2:rgba(60,60,67,.74);--muted:rgba(60,60,67,.56);--sep:rgba(60,60,67,.14);
+--accent:#0A6CFF;--accent-tint:rgba(10,108,255,.1);--on-accent:#fff;
+--good:#1E8E3E;--good-tint:rgba(52,199,89,.16);--warn:#B25E00;--warn-tint:rgba(255,149,0,.17);--bad:#D7261E;--bad-tint:rgba(255,59,48,.13);
+--inverse:#0B0B10;--on-inverse:#fff;--navbar:rgba(242,242,247,.8);--shadow:0 1px 1px rgba(0,0,0,.03),0 6px 20px rgba(17,17,26,.06);
+--c-yellow:#F7DA55;--c-lilac:#C9BCFF;--c-mint:#A8EBC4;--c-orange:#FFB869;--c-sky:#A6D0FF;--c-pink:#FFBAD3;--on-card:#121214;
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Geist","Segoe UI Variable Text",system-ui,sans-serif;
+--display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Geist","Segoe UI Variable Display",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--surface:#1C1C1E;--surface-2:#2A2A2D;--fill:rgba(118,118,128,.24);--fill-2:rgba(118,118,128,.38);--seg-on:#636366;--ink:#F5F5F7;--ink-2:rgba(235,235,245,.74);--muted:rgba(235,235,245,.52);--sep:rgba(84,84,88,.6);--accent:#3D8BFF;--accent-tint:rgba(61,139,255,.2);--good:#34D15A;--good-tint:rgba(48,209,88,.18);--warn:#FFA422;--warn-tint:rgba(255,159,10,.18);--bad:#FF5A4F;--bad-tint:rgba(255,69,58,.2);--inverse:#F5F5F7;--on-inverse:#0B0B10;--navbar:rgba(0,0,0,.74);--shadow:none;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#000;--surface:#1C1C1E;--surface-2:#2A2A2D;--fill:rgba(118,118,128,.24);--fill-2:rgba(118,118,128,.38);--seg-on:#636366;--ink:#F5F5F7;--ink-2:rgba(235,235,245,.74);--muted:rgba(235,235,245,.52);--sep:rgba(84,84,88,.6);--accent:#3D8BFF;--accent-tint:rgba(61,139,255,.2);--good:#34D15A;--good-tint:rgba(48,209,88,.18);--warn:#FFA422;--warn-tint:rgba(255,159,10,.18);--bad:#FF5A4F;--bad-tint:rgba(255,69,58,.2);--inverse:#F5F5F7;--on-inverse:#0B0B10;--navbar:rgba(0,0,0,.74);--shadow:none;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
+p{margin:0}h1,h2,h3,h4{margin:0;font-family:var(--display);text-wrap:balance}
+ul,ol{margin:0;padding-left:20px;display:grid;gap:4px}
+button{font:inherit;color:inherit}
+.app{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:28px;padding:0 max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px))}
+@media(min-width:900px){.app{grid-template-columns:340px minmax(0,1fr)}.side{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:0 6px 28px 2px;scrollbar-width:thin}.nav-back{visibility:hidden}}
+@media(max-width:899px){.app[data-view=list] .main{display:none}.app[data-view=page] .side{display:none}}
+/* sidebar */
+.side-head{padding-top:30px;display:grid;gap:6px}
+.eyebrow{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.large-title{font-weight:800;font-size:34px;letter-spacing:-.03em;line-height:1.05}
+.sub{color:var(--ink-2);font-size:15px;max-width:46ch}
+.list{display:grid;gap:12px;margin-top:18px}
+.dcard{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:12px;padding:16px 16px 14px;border-radius:22px;background:var(--card);color:var(--on-card);transition:transform .15s}
+.dcard:hover{transform:translateY(-1px)}.dcard:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.dcard.cur{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.dcard .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.dcard .name{font:800 21px/1.15 var(--display);letter-spacing:-.02em}
+.dcard .line{font-size:14px;opacity:.78}
+.go{width:36px;height:36px;border-radius:50%;background:#121214;color:#fff;display:grid;place-items:center;flex:none}
+.dcard.dark{background:#121214;color:#fff}.dcard.dark .go{background:#fff;color:#121214}
+.dcard .meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.dots{display:flex;gap:3px}.dots i{width:12px;height:5px;border-radius:3px;background:rgba(18,18,20,.18)}.dots i.on{background:#121214}
+.dark .dots i{background:rgba(255,255,255,.22)}.dark .dots i.on{background:#fff}
+.pill-dark{background:#121214;color:#fff;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.dark .pill-dark{background:#fff;color:#121214}
+.foot{margin-top:16px;font-size:12.5px;color:var(--muted)}
+/* nav + page */
+.navbar{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;min-height:52px;background:var(--navbar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);margin-inline:-8px;padding-inline:8px}
+.nav-back{all:unset;cursor:pointer;color:var(--accent);font-size:17px;display:inline-flex;align-items:center;gap:4px;padding:8px 4px;justify-self:start;min-height:44px}
+.nav-title{font-weight:650;font-size:16px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50vw}
+.page{max-width:760px;margin:0 auto;display:grid;gap:22px;padding-top:20px}
+/* hero */
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:30px;color:#fff;padding:22px;display:grid;gap:16px;
+background:radial-gradient(110% 85% at 0% 0%,#FFB15E 0%,rgba(255,177,94,0) 58%),radial-gradient(80% 80% at 100% 0%,#8A5CFF 0%,rgba(138,92,255,0) 62%),radial-gradient(95% 90% at 15% 100%,#FF4F9A 0%,rgba(255,79,154,0) 62%),radial-gradient(90% 90% at 100% 100%,#2F6BFF 0%,rgba(47,107,255,0) 62%),linear-gradient(135deg,#FF7A59,#7B4DFF)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(20,8,40,0) 25%,rgba(20,8,40,.38) 100%)}
+.hero .row1{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hero h1{font-size:clamp(28px,6vw,38px);font-weight:800;letter-spacing:-.035em;line-height:1.04}
+.hero .line{font-size:16px;opacity:.94;max-width:52ch}
+.frost{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.26);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.hero .pct{flex:none;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:18px}
+.stat{padding:12px 8px;text-align:center;display:grid;gap:1px}.stat+.stat{border-left:1px solid rgba(255,255,255,.26)}
+.stat b{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.stat span{font-size:12px;opacity:.88}
+.timer{font:800 clamp(40px,9vw,56px)/1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.cta-white{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;background:#fff;color:#121214;font-weight:700;font-size:17px;border-radius:999px;padding:15px 20px}
+.cta-white:focus-visible{outline:3px solid #fff;outline-offset:3px}
+/* controls */
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:650;font-size:16px;border-radius:999px;padding:12px 20px;text-align:center;line-height:1.2;min-height:44px}
+.btn.sm{font-size:15px;padding:9px 15px}
+.btn.primary{background:var(--accent);color:var(--on-accent)}.btn.tinted{background:var(--accent-tint);color:var(--accent)}.btn.plain{color:var(--accent);padding-inline:8px}.btn.danger{color:var(--bad);padding-inline:8px}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:2px;background:var(--fill);border-radius:10px;padding:2px}
+.seg button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:9px 10px;border-radius:8px;font-size:14px;font-weight:600;line-height:1.25;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--seg-on);box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.05)}
+.seg button:focus-visible{outline:2px solid var(--accent)}
+.group{display:grid;gap:7px}
+.group-h{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding-left:16px;font-weight:600}
+.group-b{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.group-f{font-size:13.5px;color:var(--muted);padding:0 16px}
+.row-i{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:flex-start;width:100%;padding:13px 16px;font-size:16px;cursor:pointer}
+.row-i+.row-i{border-top:.5px solid var(--sep)}
+.row-i .l{font-weight:700;color:var(--muted);width:18px;flex:none}
+.row-i.ok{background:var(--good-tint)}.row-i.no{background:var(--bad-tint)}.row-i[disabled]{cursor:default}
+.row-i:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+/* flash */
+.flash{perspective:1400px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.flash-in{position:relative;min-height:330px;transition:transform .5s;transform-style:preserve-3d}
+.flash.flip .flash-in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:26px;padding:clamp(20px,4vw,30px);display:flex;flex-direction:column;gap:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--surface);box-shadow:var(--shadow);overflow:auto}
+.face.front{justify-content:center}
+.face.back{transform:rotateY(180deg)}
+.face .q{font:800 clamp(21px,3.2vw,27px)/1.15 var(--display);letter-spacing:-.02em}
+.face.back .q{font-size:17px;letter-spacing:-.01em;color:var(--ink-2)}
+.face .a{font-size:16px}.face .a b{font-weight:650}
+.fmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--tc);color:var(--on-card);white-space:nowrap}
+.hint{font-size:13.5px;color:var(--muted)}
+.rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rate button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;border-radius:999px;padding:13px 6px;font-weight:700;font-size:15px;min-height:48px}
+.rate button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.rate .r1{background:var(--bad-tint);color:var(--bad)}.rate .r2{background:var(--warn-tint);color:var(--warn)}.rate .r3{background:var(--good-tint);color:var(--good)}
+.kbd{font-size:11px;opacity:.6;margin-left:6px;font-weight:600}
+@media(max-width:520px){.kbd{display:none}}
+.pnav{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:.5px solid var(--sep);padding-top:14px}
+.pnav span{font-size:13px;color:var(--muted)}
+.bar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--fill)}.bar i{display:block;height:100%}
+.k3{background:var(--good)}.k2{background:var(--warn)}.k1{background:var(--bad)}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);padding:0 4px}
+.leg span{display:inline-flex;align-items:center;gap:6px}.leg i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.empty{background:var(--surface);border-radius:22px;padding:28px;text-align:center;color:var(--ink-2);box-shadow:var(--shadow)}
+.expl{background:var(--c-sky);color:var(--on-card);border-radius:18px;padding:14px 16px;font-size:15.5px}
+.nextcard{background:var(--c-mint);color:var(--on-card);border-radius:18px;padding:14px 16px;display:grid;gap:6px}
+.nextcard span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.7}
+.nextcard ol{font-size:15.5px}
+textarea{-webkit-appearance:none;appearance:none;width:100%;font:16px/1.5 var(--font);color:var(--ink);background:var(--surface-2);border-radius:11px;padding:12px;border:1px solid transparent;resize:vertical;min-height:280px}
+textarea:focus-visible{outline:3px solid var(--accent-tint);border-color:var(--accent)}
+.field{padding:13px 16px;display:grid;gap:8px}.field+.field{border-top:.5px solid var(--sep)}
+.qtext{font:700 19px/1.3 var(--display);letter-spacing:-.01em}
+.wc{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sw-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;font-size:15px;cursor:pointer}
+.sw-row+.sw-row{border-top:.5px solid var(--sep)}
+.switch{-webkit-appearance:none;appearance:none;width:51px;height:31px;border-radius:999px;background:var(--fill-2);position:relative;cursor:pointer;flex:none;margin:0;transition:background .2s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18);transition:transform .2s}
+.switch:checked{background:#34C759}.switch:checked::after{transform:translateX(20px)}
+.switch:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* deep dive (Ask Claude) */
+#diveBar{position:fixed;z-index:50;display:none;align-items:center;gap:6px;padding:5px;border-radius:999px;background:var(--inverse);box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:calc(100vw - 16px)}
+#diveBar.on{display:flex}
+#diveBar>button,#askForm button{all:unset;cursor:pointer;min-height:38px;padding:0 14px;border-radius:999px;color:var(--on-inverse);font-weight:650;font-size:14px;white-space:nowrap;display:inline-flex;align-items:center}
+#diveBar>button:hover,#askForm button:hover{background:color-mix(in srgb,var(--on-inverse) 18%,transparent)}
+#diveBar>button[hidden],#diveBar .sep[hidden],#askForm[hidden]{display:none}
+#diveBar .sep{width:1px;align-self:stretch;margin:6px 0;background:color-mix(in srgb,var(--on-inverse) 35%,transparent)}
+#askForm{display:flex;gap:4px;align-items:center}
+#askIn{width:min(360px,calc(100vw - 150px));min-height:38px;border-radius:999px;border:0;padding:0 14px;font:16px var(--font);background:var(--on-inverse);color:var(--inverse)}
+.dives{display:grid;gap:12px}.dives:empty{display:none}
+.dive{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:14px 16px;display:grid;gap:8px}
+.dtools{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dlab{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+.dive blockquote{margin:0;padding:8px 12px;border-radius:12px;background:var(--surface-2);font-size:14px;white-space:pre-wrap;color:var(--ink-2)}
+.dask{font-weight:650;font-size:14px;color:var(--ink-2);margin-top:4px}
+.dans{white-space:pre-wrap;line-height:1.55;font-size:15.5px}
+.dans b{color:var(--accent);font-weight:700}
+.derr{color:var(--bad);font-size:14px}
+.dform{display:flex;flex-wrap:wrap;gap:8px}
+.dform input{flex:1 1 220px;min-height:44px;font:16px var(--font);padding:0 14px;border-radius:999px;border:1px solid var(--sep);background:var(--surface-2);color:var(--ink)}
+.dform input:focus-visible{outline:3px solid var(--accent-tint);border-color:var(--accent)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+@media(min-width:900px){.navbar .nav-back{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.flash-in,.dcard,.switch,.switch::after{transition:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-view="list">
+  <aside class="side" id="side" aria-label="Decks"></aside>
+  <main class="main" id="main"></main>
+</div>
+<script>
+{
+/* ============ EXAM SETTINGS: edit this block for your course ============ */
+const EXAM={
+  title:"Exam Case Trainer",                       // sidebar title
+  course:"Strategy",                               // course name
+  code:"",                                         // course code, optional
+  professor:"",                                    // e.g. "Prof. Jane Doe", optional
+  subject:"strategy",                              // the tutor's subject
+  student:"The student",                           // e.g. "Ana, an MSc student at ..." (used in Claude prompts)
+  language:"",                                     // e.g. "English is not their first language."
+  examISO:"2027-01-15T09:00:00+00:00",             // exam start, ISO with time zone (drives the countdown)
+  examLine:"Exam Fri 15 Jan, 09:00 · 60 minutes · 2 open questions", // shown under the title
+  examFormat:"60 minutes, closed-book, 2 open questions (diagnose or recommend)",      // for Claude
+  caseName:"Halden Cycles: Premium or Volume?",    // the exam case (fictional sample)
+  caseShort:"Halden",                              // short name used in labels
+  caseDate:"March 2025",                           // argue from this date
+  conventions:"An answer starts with the conclusion in one sentence, names the framework and why it fits, then gives each theory point with a case fact or number, then the 'so what' for the firm. A recommendation states the obstacle, the chosen approach and coherent actions, compares 2–3 options on fit with the firm's resources, industry attractiveness, cost, risk and reversibility, and names the risks.",
+  mockMinutes:60, mockQuestions:2, wordsPerAnswer:"350–450",
+  mockLabel:"Closed-book, timed",
+  key:"examkit-sample"                             // localStorage prefix: change per course
+};
+
+/* ============ DATA: cards. deck = theory | facts | apply | answers. Back may use <b>, <ul>, <ol> ============ */
+/* SAMPLE CONTENT: Halden Cycles is a fictional company. Replace everything below with your course. */
+const CARDS=[
+["theory","Strategy","What is a strategy (vs a goal)?","A <b>plan to overcome a specific obstacle</b>. \"Grow 20%\" or \"be the leader\" is a <b>goal</b> until it says how the obstacle will be beaten."],
+["theory","Strategy","The three parts of a good strategy's core (the 'kernel')?","<ul><li><b>Diagnosis:</b> what is the critical obstacle?</li><li><b>Guiding policy:</b> the overall approach to overcome it.</li><li><b>Coherent actions:</b> coordinated steps that reinforce each other.</li></ul>"],
+["theory","Value","Value created, captured, and competitive advantage?","Value created = <b>willingness to pay − cost</b>. The firm captures price − cost; the customer keeps WTP − price. <b>Advantage</b> = creating a wider gap than rivals, by raising WTP or lowering cost."],
+["theory","Generic strategies","Porter's generic strategies and the trap?","Broad <b>low cost</b>, broad <b>differentiation</b>, <b>focused</b> low cost, <b>focused</b> differentiation. Trap: <b>stuck in the middle</b>, neither cheapest nor clearly different."],
+["theory","PESTEL","What does PESTEL scan, and how do you use it?","Political, Economic, Social, Technological, Environmental and Legal trends outside the industry. Write only the ones that matter, each with its <b>so what</b> (opportunity or threat)."],
+["theory","Five Forces","The five forces and the rule?","Rivalry · buyer power · supplier power · threat of entrants · threat of substitutes. <b>The stronger the forces, the less attractive the industry.</b> Rate each with a fact and give the trend."],
+["theory","VRIO","VRIO: the four tests and outcomes?","<ul><li>Valuable? no → disadvantage</li><li>Rare? no → parity</li><li>Inimitable? no → temporary advantage</li><li>Organised? no → unused</li></ul>All yes → <b>sustained</b> advantage."],
+["theory","Ansoff","The four Ansoff growth paths?","Market penetration (lowest risk) · market development · product development · diversification (highest risk). Judge each by whether it <b>reuses or fights</b> the firm's strengths."],
+["theory","Blue Ocean","The ERRC grid?","Which factors to <b>Eliminate</b>, <b>Reduce</b> below the industry standard, <b>Raise</b> above it, and <b>Create</b> that the industry never offered."],
+["theory","Blue Ocean","The three tiers of non-customers?","<b>Soon-to-be</b> (buy reluctantly, ready to leave) · <b>refusing</b> (use alternatives) · <b>unexplored</b> (never considered the industry)."],
+["theory","Network effects","Direct vs indirect network effects?","<b>Direct:</b> value grows with users of the same product. <b>Indirect:</b> value grows with the number of complements (apps, sellers, service partners)."],
+["theory","Dynamic capabilities","Sensing, seizing, transforming?","The ability to change what the firm can do: <b>sense</b> opportunities and threats, <b>seize</b> them with resources, <b>transform</b> the organisation and its resource base."],
+["facts","Market","How big is Halden's home market and how fast does it grow? (p. 3)","E-bike sales of about <b>€2.1bn</b>, growing <b>9% a year</b>; low-cost imports took <b>38%</b> of units in 2024, up from 22% in 2021."],
+["facts","Halden","Halden's size and margins (Exh. 2)?","Revenue <b>€180m</b>, operating margin down from <b>11% to 4%</b> in three years; average bike price €2,900 vs €1,400 for imports."],
+["facts","Halden","Halden's main strengths (p. 5)?","An in-house <b>motor and battery design team</b>, a network of <b>240 partner repair shops</b>, and the highest reliability score in a national consumer survey."],
+["facts","Customers","Who buys Halden bikes (p. 6)?","Mostly commuters aged 35–55; <b>62%</b> of buyers say after-sales service decided the purchase."],
+["facts","Options","What options does the CEO weigh? (p. 9)","(1) A cheaper model line made abroad; (2) a <b>subscription</b> (bike + service + insurance, €79 a month); (3) selling motors to other brands."],
+["facts","Pilot","Results of the subscription pilot (Exh. 5)?","<b>1,800</b> subscribers in one city in six months; monthly churn <b>1.2%</b>; 40% had never owned an e-bike."],
+["apply","Five Forces","Five Forces for e-bikes in one line each?","Rivalry <b>high and rising</b> (imports) · substitutes medium (public transport, scooters) · entrants high (low capital for assembly) · suppliers medium (battery cells) · buyers medium (price-sensitive, but value service)."],
+["apply","VRIO","VRIO for Halden's resources?","<b>Repair network</b> and <b>reliability reputation</b>: V, R, hard to copy (built over years) → sustained. <b>Assembly</b>: V, not rare → parity. <b>Motor design</b>: V, R, partly imitable → temporary."],
+["apply","Generic strategies","Is Halden stuck in the middle?","Yes, drifting there: prices well above imports, but its differentiation (service, reliability) is <b>not priced or marketed</b> as such. The fix is to make the service the offer, not to cut price."],
+["apply","Blue Ocean","How is the subscription a blue-ocean move?","<b>Eliminate</b> the upfront price · <b>Reduce</b> ownership hassle · <b>Raise</b> service and peace of mind · <b>Create</b> one monthly bundle. It reaches <b>refusing</b> non-customers: 40% of pilot users never owned an e-bike."],
+["apply","Ansoff","Place Halden's three options on Ansoff.","Cheaper line = <b>market penetration</b> against imports (fights its strengths). Subscription = <b>market development</b> with a new model (reuses service network). Selling motors = <b>diversification</b> into components (related, but feeds rivals)."],
+["apply","Strategy","The diagnosis in one line?","Low-cost imports are winning on price, while Halden's real advantage, <b>service and reliability</b>, is invisible in a product-price comparison."],
+["answers","Q1 Recommend","Q1 outline: what should Halden do?","<ol><li>Recommend the subscription, scaled city by city.</li><li>Diagnosis: price war it cannot win; advantage hidden in service.</li><li>Reject the cheap line (stuck in the middle) and motor sales (arms rivals).</li><li>Actions: pilot to 5 cities, repair shops as hubs, keep premium sales.</li><li>Risks: churn, financing the fleet; change course if churn passes 2%.</li></ol>"],
+["answers","Q2 Industry","Q2 outline: how attractive is the industry?","<ol><li>Growing but increasingly unattractive for mid-priced makers.</li><li>Rivalry and entry high (imports, easy assembly).</li><li>Suppliers medium, buyers price-sensitive, substitutes medium.</li><li>Trend: margins squeezed (11% → 4%).</li><li>So what: compete on service, not on price.</li></ol>"],
+];
+const CATS={all:"All",theory:"Theory",facts:"Case facts",apply:"Apply to the case",answers:"Model answers"};
+
+/* ============ quiz: [question, [A,B,C,D], correct index, explanation] ============ */
+const QUIZ=[
+["A resource that is valuable and rare but easy to copy gives…",["Sustained advantage","Parity","Temporary advantage","Unused advantage"],2,"V and R yes, I no → temporary advantage."],
+["Low-cost imports taking share from Halden mainly reflect which force?",["Rivalry and new entrants","Supplier power","Substitutes","Buyer backward integration"],0,"Imports are new competitors selling the same product: entry and rivalry."],
+["Halden's subscription mostly targets which non-customers?",["Soon-to-be","Refusing","Unexplored","Current customers"],1,"People who chose alternatives (transport, cheap bikes) because of the upfront price: refusing non-customers. 40% of pilot users never owned an e-bike."],
+["\"Grow revenue 20% by 2027\" is…",["A guiding policy","A diagnosis","A goal, not a strategy","A coherent action"],2,"It names no obstacle and no way to overcome it."],
+["Selling Halden's motors to other brands is, on Ansoff,…",["Market penetration","Product development","Market development","Diversification"],3,"New product (components) for a new market (other brands): diversification, related."],
+["Halden's 240 partner repair shops are best described as…",["Parity","A sustained advantage","A temporary advantage","A disadvantage"],1,"Valuable, rare and slow to copy (built over years), and organised through partnerships."],
+["Which option risks 'stuck in the middle'?",["Subscription","Cheaper model line made abroad","Keeping premium sales","Repair hubs"],1,"Still pricier than imports, but less differentiated than today."],
+["Monthly churn of 1.2% means roughly what share of subscribers leave in a year?",["1.2%","About 13%","About 25%","About 50%"],1,"1 − (1 − 0.012)^12 ≈ 13%."],
+];
+
+/* ============ timed mock: q, k (type), o (model outline HTML) ============ */
+const MOCK=[
+{q:"Halden's CEO asks what strategy the company should follow. Recommend one and justify it.",k:"Recommend",o:CARDS.find(c=>c[1]==="Q1 Recommend")[3]},
+{q:"How attractive is the e-bike industry for a mid-priced maker like Halden, and how is it changing?",k:"Diagnose",o:CARDS.find(c=>c[1]==="Q2 Industry")[3]},
+{q:"Which of Halden's resources give it a sustainable advantage? Use VRIO.",k:"Diagnose",o:"<ol><li>Repair network and reliability reputation: sustained.</li><li>Assembly: parity. Motor design: temporary.</li><li>Evidence: 240 shops, survey score, 62% buy for service.</li><li>Gap: the advantage is not priced or marketed.</li><li>So what: build the offer around service.</li></ol>"},
+];
+const RUBRIC=["The first sentence is the conclusion or the recommendation.","I named the framework(s) and why they fit.","Every theory point has a case fact or number with a page.","I wrote the \"so what\" for the firm.","For a recommendation: options rejected, risks, what is given up.","Short paragraphs with bold openers, within the word target."];
+
+/* ---------- Deep dive: highlight anything and ask Claude to explain it (same pattern as the FSA and ACF pages) ---------- */
+let sample=null;const CTX={},NL=String.fromCharCode(10);
+const DSK=EXAM.key+"-dives-v1";
+let store={};
+try{store=JSON.parse(localStorage.getItem(DSK)||"{}")||{}}catch(e){store={}}
+for(const k in store){store[k]=(store[k]||[]).filter(d=>d&&d.msgs&&d.msgs.some(m=>m.role==="assistant"));store[k].forEach(d=>{d.pending=false;d.live=""})}
+const dsave=()=>{try{localStorage.setItem(DSK,JSON.stringify(store))}catch(e){}};
+function hsh(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return(h>>>0).toString(36)}
+function plain(h){return String(h).replace(/<li>/g,"\n- ").replace(/<br\s*\/?>/g,"\n").replace(/<[^>]+>/g,"").replace(/&gt;/g,">").replace(/&lt;/g,"<").replace(/&amp;/g,"&").trim()}
+
+const RULES=`You are a patient ${EXAM.subject} tutor. ${EXAM.student} is preparing the ${EXAM.course} exam${EXAM.code?" (course "+EXAM.code+(EXAM.professor?", "+EXAM.professor:"")+")":""}: ${EXAM.examFormat}. The exam is on the case "${EXAM.caseName}" (decision point ${EXAM.caseDate}). They highlighted part of their study page that they find unclear. Explain it with maximum clarity and simplicity, focusing on the reasoning.
+Course conventions: ${EXAM.conventions}
+Case facts: use the facts shown on the page, and other case facts only if you are sure they are in the case. Argue from ${EXAM.caseDate}: never use later events. If you are not sure a fact is in the case, say so instead of inventing it.
+Rules:
+- Plain words and short sentences.${EXAM.language?" "+EXAM.language:""} Define each technical term in brackets the first time.
+- Show the logic as a short numbered chain of steps.
+- Tie the theory to a concrete fact about ${EXAM.caseShort} whenever you can.
+- For a multiple-choice question, say why the right option is right and name the mistake behind each wrong option.
+- If the page is wrong or skips a step, say so plainly and give the correct version.
+- At most about 250 words. Plain text only: no markdown, no asterisks, no tables.
+Use exactly these labels, each at the start of its own line (skip "In the case:" if there is no case link):
+In short: one or two sentences.
+Why: the numbered steps.
+In the case: the facts that show it, with case pages when the page gives them.
+In the exam: one sentence on how to use this in a written answer.`;
+
+function firstPrompt(key,quote,extra){
+  const c=CTX[key]||{title:"",block:""};
+  return `${RULES}\n\nPAGE SECTION: ${c.title}\nTHE BLOCK HE IS READING:\n${c.block.slice(0,4000)}\n\nHIGHLIGHTED PART TO EXPLAIN:\n"""${quote}"""${extra?"\n\nWHAT HE WANTS: "+extra:""}`;
+}
+function renderAns(el,text){
+  el.textContent="";const lab=/^(In short:|Why:|In the case:|In the exam:)/;
+  text.split("\n").forEach((line,i)=>{if(i)el.appendChild(document.createTextNode("\n"));const m=line.match(lab);
+    if(m){const b=document.createElement("b");b.textContent=m[1];el.appendChild(b);el.appendChild(document.createTextNode(line.slice(m[1].length)))}else el.appendChild(document.createTextNode(line))});
+}
+function diveEl(key,d,idx){
+  const box=document.createElement("div");box.className="dive";
+  const tools=document.createElement("div");tools.className="dtools";
+  const lab=document.createElement("span");lab.className="dlab";lab.textContent=d.asked?"Your question":"Explained by Claude";
+  const x=document.createElement("button");x.className="btn plain sm";x.type="button";x.textContent="Remove";
+  x.addEventListener("click",()=>{store[key].splice(idx,1);dsave();refresh(key)});
+  tools.append(lab,x);
+  const bq=document.createElement("blockquote");bq.textContent=d.quote;box.append(tools,bq);
+  if(d.asked){const a=document.createElement("div");a.className="dask";a.textContent="You asked: "+d.asked;box.appendChild(a)}
+  d.msgs.forEach((m,j)=>{
+    if(m.role==="user"&&j>0){const a=document.createElement("div");a.className="dask";a.textContent="You asked: "+(m.shown||m.content);box.appendChild(a)}
+    if(m.role==="assistant"){const t=document.createElement("div");t.className="dans";renderAns(t,m.content);box.appendChild(t)}});
+  if(d.pending){const t=document.createElement("div");t.className="dans";t.dataset.live="1";if(d.live)renderAns(t,d.live);else t.textContent="Thinking…";box.appendChild(t)}
+  if(d.error){const e=document.createElement("p");e.className="derr";e.textContent=d.error;box.appendChild(e)}
+  if(!d.pending&&d.msgs[d.msgs.length-1].role==="user"){const a=document.createElement("button");a.type="button";a.className="btn tinted sm";a.textContent="Try again";a.disabled=!sample;a.addEventListener("click",()=>run(key,idx));box.appendChild(a);return box}
+  if(!d.pending){const f=document.createElement("form");f.className="dform";const inp=document.createElement("input");inp.type="text";inp.placeholder="Still unclear? Ask a follow-up";inp.setAttribute("aria-label","Follow-up question");
+    const go=document.createElement("button");go.type="submit";go.className="btn primary sm";go.textContent="Ask";go.disabled=!sample;f.append(inp,go);
+    f.addEventListener("submit",ev=>{ev.preventDefault();const v=inp.value.trim();if(v)followUp(key,idx,v)});box.appendChild(f)}
+  return box;
+}
+function refresh(key){document.querySelectorAll(`.dives[data-key="${key}"]`).forEach(c=>{c.textContent="";(store[key]||[]).forEach((d,i)=>c.appendChild(diveEl(key,d,i)))})}
+function fillDives(){document.querySelectorAll(".dives[data-key]").forEach(c=>{if(c.dataset.key)refresh(c.dataset.key)})}
+async function run(key,idx){
+  const d=store[key][idx];d.pending=true;d.error="";d.live="";refresh(key);
+  const live=()=>document.querySelectorAll(`.dives[data-key="${key}"] .dive`)[idx]?.querySelector("[data-live]");
+  try{
+    const r=await sample(d.msgs.map(m=>({role:m.role,content:m.content})),{modelTier:"default",cache:false,onText:({text})=>{d.live=text;const el=live();if(el)renderAns(el,text)}});
+    d.msgs.push({role:"assistant",content:(r&&r.text)||d.live||""});
+    if(r&&r.truncated)d.error="The explanation was cut short; ask a follow-up for the rest.";
+  }catch(e){d.error=e&&e.code==="rate_limited"?"Too many requests: wait a minute and try again.":e&&e.code==="not_granted"?"Explanations by Claude are not available in this view.":"That didn't work. Try again."}
+  d.pending=false;d.live="";dsave();refresh(key);
+}
+function startDive(key,quote,extra,asked){
+  if(!sample||!key)return;
+  store[key]=store[key]||[];
+  store[key].push({quote,asked:asked||"",at:new Date().toISOString(),msgs:[{role:"user",content:firstPrompt(key,quote,extra)}]});
+  dsave();run(key,store[key].length-1);
+  setTimeout(()=>{const c=document.querySelector(`.dives[data-key="${key}"]`);c?.lastElementChild?.scrollIntoView({block:"nearest",behavior:"smooth"})},60);
+}
+function followUp(key,idx,text){
+  const d=store[key][idx];
+  d.msgs.push({role:"user",content:text+"\n\n(Same rules as before: plain words, numbered reasoning, tie it to facts from the case only, at most about 200 words, same labels.)",shown:text});
+  run(key,idx);
+}
+
+/* floating bar for a selection: explain it, or ask your own question about it */
+document.body.insertAdjacentHTML("beforeend",`<div id="diveBar" role="toolbar" aria-label="Highlighted text"><button id="diveBtn" type="button">✦ Explain this</button><span class="sep" aria-hidden="true"></span><button id="askBtn" type="button">? Ask about this</button><form id="askForm" hidden><input id="askIn" autocomplete="off" placeholder="Your question about the highlighted text" aria-label="Your question about the highlighted text"><button type="submit">Ask</button><button type="button" id="askX" aria-label="Cancel">✕</button></form></div>`);
+const bar=document.getElementById("diveBar"),dbtn=document.getElementById("diveBtn"),askBtn=document.getElementById("askBtn"),askForm=document.getElementById("askForm"),askIn=document.getElementById("askIn"),sep=bar.querySelector(".sep");
+let selK=null,selT="",asking=false,lastRect=null;
+const place=r=>{const w=bar.offsetWidth||260,h=bar.offsetHeight||48;
+  bar.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+"px";bar.style.top=(r.bottom+h+16<innerHeight?r.bottom+10:Math.max(8,r.top-h-10))+"px"};
+const closeBar=()=>{bar.classList.remove("on");asking=false;askForm.hidden=true;dbtn.hidden=false;askBtn.hidden=false;sep.hidden=false;askIn.value=""};
+function onSel(){
+  if(asking)return;
+  const s=getSelection();const t=s&&!s.isCollapsed?s.toString().trim():"";
+  const node=s&&s.rangeCount?s.getRangeAt(0).commonAncestorContainer:null;
+  const el=node?(node.nodeType===1?node:node.parentElement):null;
+  const b=el&&!el.closest(".dive,input,textarea,button,#diveBar")?el.closest("[data-dive]"):null;
+  if(!sample||!b||!b.dataset.dive||t.length<3){closeBar();selK=null;return}
+  selK=b.dataset.dive;selT=t.slice(0,1500);lastRect=s.getRangeAt(0).getBoundingClientRect();
+  bar.classList.add("on");place(lastRect);
+}
+document.addEventListener("selectionchange",()=>{clearTimeout(window.__nsel);window.__nsel=setTimeout(onSel,120)});
+addEventListener("scroll",()=>{if(!asking)closeBar()},{passive:true});
+dbtn.addEventListener("mousedown",e=>e.preventDefault());
+askBtn.addEventListener("mousedown",e=>e.preventDefault());
+dbtn.addEventListener("click",()=>{if(!selK)return;const k=selK,q=selT;closeBar();getSelection().removeAllRanges();startDive(k,q,"")});
+askBtn.addEventListener("click",()=>{if(!selK)return;asking=true;dbtn.hidden=true;askBtn.hidden=true;sep.hidden=true;askForm.hidden=false;if(lastRect)place(lastRect);askIn.focus()});
+askForm.addEventListener("submit",e=>{e.preventDefault();const q=askIn.value.trim();if(!q||!selK){askIn.focus();return}
+  const k=selK,t=selT;closeBar();getSelection().removeAllRanges();
+  startDive(k,t,"Answer this question of theirs about the highlighted part, directly and first in the 'In short' line, then follow the labels: "+q,q)});
+document.getElementById("askX").addEventListener("click",closeBar);
+askIn.addEventListener("keydown",e=>{if(e.key==="Escape")closeBar()});
+document.addEventListener("mousedown",e=>{if(asking&&!bar.contains(e.target))closeBar()});
+
+/* ============ storage (one viewer's browser; optional) ============ */
+const KEY=EXAM.key+"-trainer-v1";
+let S={r:{},draft:{},set:MOCK.map((m,i)=>i).slice(0,EXAM.mockQuestions),end:0,best:0,checks:{}};
+try{const x=JSON.parse(localStorage.getItem(KEY)||"null");if(x)S={...S,...x}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const id=c=>c[0]+"|"+c[2];
+
+const COL={all:"var(--c-yellow)",theory:"var(--c-sky)",facts:"var(--c-orange)",apply:"var(--c-pink)",answers:"var(--c-mint)",quiz:"var(--c-lilac)"};
+const LINE={all:"Everything in one shuffled deck",theory:"Every course framework, explained, with the class examples",facts:"Numbers, dates and quotes, with case pages",apply:"Each framework applied to "+EXAM.caseShort,answers:"5-line outlines of the likely exam questions"};
+const ARROW='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const BACK='<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2L2 10l8 8"/></svg>';
+
+const appEl=document.getElementById("app"),side=document.getElementById("side"),main=document.getElementById("main");
+let view="deck",cat="all",only="all",order=[],pos=0,flipped=false;
+const inCat=k=>k==="all"?CARDS:CARDS.filter(c=>c[0]===k);
+const counts=list=>{const n={1:0,2:0,3:0,0:0};list.forEach(c=>n[S.r[id(c)]||0]++);return n};
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+const dots=(k,t)=>{const on=Math.round(k/Math.max(t,1)*8);return `<span class="dots" aria-hidden="true">${Array.from({length:8},(_,i)=>`<i class="${i<on?"on":""}"></i>`).join("")}</span>`};
+const barHtml=n=>{const t=n[1]+n[2]+n[3]+n[0];return `<div class="bar" role="img" aria-label="${n[3]} known, ${n[2]} unsure, ${n[1]} not known, ${n[0]} new"><i class="k3" style="width:${pct(n[3],t)}%"></i><i class="k2" style="width:${pct(n[2],t)}%"></i><i class="k1" style="width:${pct(n[1],t)}%"></i></div>`};
+function countdown(){const ms=new Date(EXAM.examISO)-new Date();if(ms<=0)return"Exam day";const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d?`${d}d ${h}h`:`${h}h`}
+
+/* ---------- sidebar ---------- */
+function renderSide(){
+  const card=(k,name,line,meta,cls="")=>`<button class="dcard ${cls} ${isCur(k)?"cur":""}" style="--card:${COL[k]||"#121214"}" data-go="${k}"><div class="top"><div style="display:grid;gap:3px"><div class="name">${name}</div><div class="line">${line}</div></div><span class="go">${ARROW}</span></div><div class="meta">${meta}</div></button>`;
+  const deckMeta=k=>{const l=inCat(k),n=counts(l);return `<span class="pill-dark">${n[3]} / ${l.length} known</span>${dots(n[3],l.length)}`};
+  side.innerHTML=`<div class="side-head"><span class="eyebrow">${EXAM.course}${EXAM.code?" · "+EXAM.code:""}</span><h1 class="large-title">${EXAM.title}</h1><p class="sub">${EXAM.examLine}. ${countdown()} to go.</p></div>
+  <div class="list">
+    ${card("all","All flashcards",LINE.all,deckMeta("all"))}
+    ${card("theory","Theory",LINE.theory,deckMeta("theory"))}
+    ${card("facts","Case facts",LINE.facts,deckMeta("facts"))}
+    ${card("apply","Apply to "+EXAM.caseShort,LINE.apply,deckMeta("apply"))}
+    ${card("answers","Model answers",LINE.answers,deckMeta("answers"))}
+    ${card("quiz","Quick quiz",`${QUIZ.length} multiple-choice questions with explanations`,`<span class="pill-dark">Best ${S.best} / ${QUIZ.length}</span>`)}
+    ${card("mock","Timed mock",`${EXAM.mockQuestions} questions in ${EXAM.mockMinutes} minutes, then the model outline`,`<span class="pill-dark">${S.end?(left()>0?"Running":"Finished"):"Not started"}</span>`,"dark")}
+  </div>
+  <p class="foot">Ratings, drafts and scores are saved in this browser only.</p>`;
+  side.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{location.hash=b.dataset.go==="all"?"deck":b.dataset.go});
+}
+function isCur(k){return appEl.dataset.view==="page"||matchMedia("(min-width:900px)").matches?(k==="quiz"||k==="mock"?view===k:view==="deck"&&cat===k):false}
+function shell(title,body){main.innerHTML=`<div class="navbar"><button class="nav-back" id="back">${BACK} Decks</button><div class="nav-title">${title}</div><span></span></div><div class="page">${body}</div>`;main.querySelector("#back").onclick=()=>{location.hash="";};fillDives()}
+
+/* ---------- deck ---------- */
+function pool(){return inCat(cat).filter(c=>only==="all"||(only==="weak"?(S.r[id(c)]||0)<3:(S.r[id(c)]||0)===0))}
+function build(shuffle){order=pool();if(shuffle){for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}}pos=0;flipped=false}
+function renderDeck(){
+  const l=inCat(cat),n=counts(l),pn=counts(pool()),c=order[pos],title=cat==="all"?"All flashcards":CATS[cat];
+  const dk=c?"c"+hsh(id(c)):"";if(c)CTX[dk]={title:"Flashcard · "+CATS[c[0]]+" · "+c[1],block:"Front: "+plain(c[2])+NL+"Back: "+plain(c[3])};
+  shell(title,`
+  <section class="hero" style="${cat==="all"?"":""}">
+    <div class="row1"><div style="display:grid;gap:6px"><span class="eyebrow" style="color:rgba(255,255,255,.85)">Flashcards</span><h1>${title}</h1><p class="line">${LINE[cat]}. Flip, then rate yourself honestly.</p>${sample?`<p class="line" style="font-size:14px;opacity:.85">Highlight any text and press ✦ Explain this, or ? Ask about this.</p>`:""}</div><span class="pct frost">${pct(n[3],l.length)}% known</span></div>
+    <div class="stats frost"><div class="stat"><b>${n[3]}</b><span>Known</span></div><div class="stat"><b>${n[2]}</b><span>Unsure</span></div><div class="stat"><b>${n[1]}</b><span>Not known</span></div></div>
+  </section>
+  <div class="group"><div class="seg" role="group" aria-label="Which cards">${[["all","All cards"],["weak","Not yet known"],["new","Never rated"]].map(([k,v])=>`<button aria-pressed="${only===k}" data-only="${k}">${v}</button>`).join("")}</div>
+  ${barHtml(pn)}<div class="leg"><span><i class="k3"></i>Known ${pn[3]}</span><span><i class="k2"></i>Unsure ${pn[2]}</span><span><i class="k1"></i>Not known ${pn[1]}</span><span><i style="background:var(--fill-2)"></i>New ${pn[0]}</span></div></div>
+  ${c?`
+  <div class="flash ${flipped?"flip":""}" id="card" data-dive="${dk}" tabindex="0" role="button" aria-label="Flashcard, press space to flip">
+    <div class="flash-in">
+      <div class="face front"><div class="fmeta"><span class="tag" style="--tc:${COL[c[0]]}">${c[1]}</span><span>${pos+1} / ${order.length}</span></div><div class="q">${c[2]}</div><p class="hint">Tap the card or press space to flip</p></div>
+      <div class="face back"><div class="fmeta"><span class="tag" style="--tc:${COL[c[0]]}">${c[1]}</span><span>${pos+1} / ${order.length}</span></div><div class="q">${c[2]}</div><div class="a">${c[3]}</div></div>
+    </div>
+  </div>
+  <div class="rate"><button class="r1" data-r="1">Didn't know<span class="kbd">1</span></button><button class="r2" data-r="2">Unsure<span class="kbd">2</span></button><button class="r3" data-r="3">Knew it<span class="kbd">3</span></button></div>
+  <div class="pnav"><button class="btn plain sm" id="prev">Previous</button><span>Space flips · 1 2 3 rate · ← →</span><button class="btn plain sm" id="next">Next</button></div>
+  ${sample?`<button class="btn tinted sm" id="exc" style="justify-self:start">✦ Explain this card</button>`:""}
+  <div class="dives" data-key="${dk}"></div>`
+  :`<div class="empty">${only!=="all"?"Nothing left in this filter: every card here is known. Switch to All cards.":"No cards here."}</div>`}
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn tinted sm" id="shuf">Shuffle</button><button class="btn danger sm" id="reset">Reset ratings in this deck</button></div>`);
+  main.querySelectorAll("[data-only]").forEach(b=>b.onclick=()=>{only=b.dataset.only;build(false);renderDeck()});
+  main.querySelector("#shuf").onclick=()=>{build(true);renderDeck()};
+  main.querySelector("#reset").onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){l.forEach(x=>delete S.r[id(x)]);save();build(false);renderAll()}else{b.dataset.sure=1;b.textContent="Tap again to reset"}};
+  const cd=main.querySelector("#card");
+  if(cd){cd.onclick=()=>{if(String(getSelection()||"").trim())return;flip()};const ex=main.querySelector("#exc");if(ex)ex.onclick=()=>startDive(dk,plain(c[2]),"They want the whole card explained: what the idea means, why it is true, and how it applies to "+EXAM.caseShort+".");main.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>rate(+b.dataset.r));main.querySelector("#prev").onclick=()=>move(-1);main.querySelector("#next").onclick=()=>move(1)}
+}
+function flip(){flipped=!flipped;const c=main.querySelector("#card");if(c)c.classList.toggle("flip",flipped)}
+function move(d){if(!order.length)return;pos=(pos+d+order.length)%order.length;flipped=false;renderDeck()}
+function rate(r){const c=order[pos];if(!c)return;S.r[id(c)]=r;save();renderSide();
+  if(only==="new"||(only==="weak"&&r===3)){const keep=pos;order=pool();pos=Math.min(keep,Math.max(order.length-1,0));flipped=false;renderDeck()}else move(1)}
+
+/* ---------- quiz ---------- */
+let qi=0,qs=[],qok=0,qsel=null;
+function startQuiz(){qs=QUIZ.map((q,i)=>i);for(let i=qs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[qs[i],qs[j]]=[qs[j],qs[i]]}qi=0;qok=0;qsel=null}
+function renderQuiz(){
+  if(!qs.length)startQuiz();
+  if(qi>=qs.length){if(qok>S.best){S.best=qok;save();renderSide()}
+    shell("Quick quiz",`<section class="hero"><span class="eyebrow" style="color:rgba(255,255,255,.85)">Quiz finished</span><h1>${qok} / ${qs.length}</h1><p class="line">${qok>=qs.length*.8?"Strong. Move on to the timed mock.":"Go back to the decks and work the cards you rated Unsure or Didn't know."}</p><button class="cta-white" id="again">New quiz</button></section>`);
+    main.querySelector("#again").onclick=()=>{startQuiz();renderQuiz()};return}
+  const q=QUIZ[qs[qi]],done=qsel!==null,qk="q"+qs[qi];
+  CTX[qk]={title:"Quick quiz (multiple choice)",block:plain(q[0])+NL+q[1].map((o,i)=>"ABCD"[i]+". "+plain(o)).join(NL)+(done?NL+"CORRECT ANSWER: "+"ABCD"[q[2]]+NL+"HE CHOSE: "+"ABCD"[qsel]+NL+"FEEDBACK SHOWN ON THE PAGE: "+plain(q[3]):"")};
+  shell("Quick quiz",`
+  <div class="fmeta"><span>Question ${qi+1} of ${qs.length}</span><span>Score ${qok} · best ${S.best}</span></div>
+  ${barHtml({3:qok,2:0,1:qi-qok+(done&&qsel!==q[2]?1:0),0:qs.length-qi})}
+  <div class="group" data-dive="${qk}"><div class="qtext" style="padding:0 4px">${q[0]}</div>
+  <div class="group-b">${q[1].map((o,i)=>`<button class="row-i ${done?(i===q[2]?"ok":(qsel===i?"no":"")):""}" data-i="${i}" ${done?"disabled":""}><span class="l">${"ABCD"[i]}</span><span>${o}</span></button>`).join("")}</div></div>
+  ${done?`<div class="expl">${qsel===q[2]?"<b>Right.</b> ":"<b>Not quite.</b> "}${q[3]}</div>${sample?`<button class="btn tinted sm" id="exq" style="justify-self:start">✦ Explain this answer step by step</button>`:""}<button class="btn primary" id="nq">${qi+1<qs.length?"Next question":"See your score"}</button>`:""}
+  <div class="dives" data-key="${qk}"></div>`);
+  const exq=main.querySelector("#exq");if(exq)exq.onclick=()=>startDive(qk,plain(q[0]),"They want the whole solution explained step by step, including why each wrong option is wrong.");
+  main.querySelectorAll(".row-i").forEach(b=>b.onclick=()=>{qsel=+b.dataset.i;if(qsel===q[2])qok++;renderQuiz()});
+  const nq=main.querySelector("#nq");if(nq)nq.onclick=()=>{qi++;qsel=null;renderQuiz()};
+}
+
+/* ---------- mock ---------- */
+let mq=0,reveal={};
+function left(){return S.end?Math.max(0,S.end-Date.now()):EXAM.mockMinutes*60e3}
+function fmt(ms){const s=Math.ceil(ms/1e3);return `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`}
+function words(t){return (t.trim().match(/\S+/g)||[]).length}
+const esc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function renderMock(){
+  const idx=S.set[mq],m=MOCK[idx],txt=S.draft[idx]||"",running=S.end&&left()>0,ck=S.checks[idx]||[],mk="m"+idx;
+  CTX[mk]={title:"Timed mock, question "+(mq+1)+" ("+m.k+")",block:"EXAM QUESTION: "+m.q+(reveal[idx]?NL+"MODEL ANSWER OUTLINE SHOWN ON THE PAGE:"+NL+plain(m.o):"")};
+  shell("Timed mock",`
+  <section class="hero">
+    <div class="row1"><div style="display:grid;gap:6px"><span class="eyebrow" style="color:rgba(255,255,255,.85)">${EXAM.mockLabel}</span><div class="timer" id="tm">${fmt(left())}</div><p class="line">${S.end?(running?"Running. Keep the last minutes to fix your opening sentences.":"Time is up. Check each answer against its model outline."):"Read every question first, then split the time evenly."}</p></div><span class="pct frost">${S.set.filter(k=>S.draft[k]).length} / ${S.set.length} drafted</span></div>
+    <button class="cta-white" id="go">${S.end?"Restart the "+EXAM.mockMinutes+" minutes":"Start "+EXAM.mockMinutes+" minutes"}</button>
+  </section>
+  <div class="seg" role="group" aria-label="Question">${S.set.map((k,i)=>`<button aria-pressed="${i===mq}" data-q="${i}">Q${i+1}${S.draft[k]?" ·":""}</button>`).join("")}</div>
+  <div class="group" data-dive="${mk}"><div class="group-h">Question ${mq+1} · ${m.k}</div>
+    <div class="group-b"><div class="field"><div class="qtext">${m.q}</div></div>
+    <div class="field"><textarea id="ta" aria-label="Your answer" placeholder="Start with your conclusion in one bold sentence…">${esc(txt)}</textarea><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="wc" id="wc">${words(txt)} words · aim for ${EXAM.wordsPerAnswer}</span><button class="btn plain sm" id="rv">${reveal[idx]?"Hide the model outline":"Show the model outline"}</button></div></div></div>
+    <p class="group-f">Your text is saved in this browser as you type.</p></div>
+  ${sample?`<button class="btn tinted sm" id="exm" style="justify-self:start">✦ How to tackle this question</button>`:""}
+  <div class="dives" data-key="${mk}"></div>
+  ${reveal[idx]?`<div class="nextcard" data-dive="${mk}"><span>Model answer outline</span>${m.o}</div>
+  <div class="group"><div class="group-h">Self-check</div><div class="group-b">${RUBRIC.map((r,i)=>`<label class="sw-row"><span>${r}</span><input type="checkbox" class="switch" data-c="${i}" ${ck[i]?"checked":""}></label>`).join("")}</div><p class="group-f">The full model answers (about 450 words each) are in section 5 of the Word report.</p></div>`:""}
+  <div style="display:flex;justify-content:center"><button class="btn danger sm" id="draw">New set of ${EXAM.mockQuestions} questions</button></div>`);
+  main.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{mq=+b.dataset.q;renderMock()});
+  const ta=main.querySelector("#ta"),wc=main.querySelector("#wc");
+  ta.oninput=()=>{const had=!!S.draft[idx];S.draft[idx]=ta.value;wc.textContent=words(ta.value)+" words · aim for "+EXAM.wordsPerAnswer;save();if(had!==!!ta.value)renderSide()};
+  const exm=main.querySelector("#exm");if(exm)exm.onclick=()=>startDive(mk,m.q,"They want to know how to tackle this exam question: which frameworks to use and why, the answer shape (diagnose or recommend), the 4–5 points to make with the case facts behind each, and the trap to avoid. Do not write the full answer.");
+  main.querySelector("#rv").onclick=()=>{reveal[idx]=!reveal[idx];renderMock()};
+  main.querySelectorAll("[data-c]").forEach(x=>x.onchange=()=>{const a=S.checks[idx]||[];a[+x.dataset.c]=x.checked;S.checks[idx]=a;save()});
+  main.querySelector("#go").onclick=e=>{const b=e.currentTarget;if(S.end&&!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to restart the clock";return}S.end=Date.now()+EXAM.mockMinutes*60e3;save();renderAll()};
+  main.querySelector("#draw").onclick=e=>{const b=e.currentTarget;if(Object.keys(S.draft).length&&!b.dataset.sure){b.dataset.sure=1;b.textContent="This clears your drafts: tap again";return}
+    const p=MOCK.map((m,i)=>i);for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}S.set=p.slice(0,EXAM.mockQuestions).sort((a,b)=>a-b);S.draft={};S.checks={};S.end=0;reveal={};mq=0;save();renderAll()};
+}
+setInterval(()=>{const t=document.getElementById("tm");if(view==="mock"&&t&&S.end)t.textContent=fmt(left())},1000);
+
+/* ---------- routing ---------- */
+function renderAll(){renderSide();if(view==="deck")renderDeck();else if(view==="quiz")renderQuiz();else renderMock()}
+function route(){
+  const h=location.hash.slice(1);
+  appEl.dataset.view=h?"page":"list";
+  if(h==="quiz"||h==="mock")view=h;
+  else{view="deck";const nc=CATS[h]&&h!=="all"?h:"all";if(nc!==cat||!order.length){cat=nc;only="all";build(false)}}
+  renderAll();window.scrollTo(0,0)}
+document.addEventListener("keydown",e=>{if(view!=="deck"||/TEXTAREA|INPUT/.test(e.target.tagName))return;
+  if(e.key===" "){e.preventDefault();flip()}else if(e.key==="ArrowRight")move(1);else if(e.key==="ArrowLeft")move(-1);else if(e.key==="1"||e.key==="2"||e.key==="3")rate(+e.key)});
+window.addEventListener("hashchange",route);
+route();
+(window.claude&&window.claude.use?window.claude.use("sample"):Promise.resolve(null)).then(x=>{sample=x;if(x)renderAll()}).catch(()=>{});
+}
+</script>
+</body>
+</html>

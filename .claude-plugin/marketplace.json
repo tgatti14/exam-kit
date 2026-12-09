@@ -1,0 +1,11 @@
+{
+  "name": "exam-kit",
+  "owner": { "name": "tgatti14" },
+  "plugins": [
+    {
+      "name": "exam-kit",
+      "source": "./",
+      "description": "Turn a course's case, slides and notes into an exam-prep kit: an interactive study page and a Word case report."
+    }
+  ]
+}

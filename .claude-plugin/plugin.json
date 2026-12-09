@@ -1,0 +1,8 @@
+{
+  "name": "exam-kit",
+  "version": "1.0.0",
+  "description": "Turn a course's case, slides and notes into an exam-prep kit: an interactive study page (flashcards, quizzes, timed mocks, Claude explanations and marking) and a Word case report.",
+  "author": { "name": "tgatti14" },
+  "license": "MIT",
+  "keywords": ["study", "exam", "flashcards", "education", "case-study"]
+}
