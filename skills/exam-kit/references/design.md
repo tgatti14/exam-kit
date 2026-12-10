@@ -39,5 +39,7 @@ An iPad study app: decks and tools as colourful cards in a sidebar, the open one
 Fonts: `-apple-system, "SF Pro", "Geist" (Google Fonts), "Segoe UI Variable", system-ui`.
 Ground #F2F2F7, surface #FFF, ink #0B0B10, secondary ink rgba(60,60,67,.74), accent #0A6CFF;
 dark theme: ground #000, surface #1C1C1E, accent #3D8BFF (via prefers-color-scheme and
-`data-theme`). 44px touch targets, 16px inputs, visible focus rings, motion off under
+`data-theme`). An **Appearance** switch (Auto / Light / Dark) sits at the bottom of the sidebar:
+Auto follows the device, Light and Dark set `data-theme` and are saved in the browser. In dark mode
+the black deck card gets a thin light outline so it does not vanish into the ground. 44px touch targets, 16px inputs, visible focus rings, motion off under
 prefers-reduced-motion.

@@ -82,6 +82,9 @@ background:radial-gradient(110% 85% at 0% 0%,#FFB15E 0%,rgba(255,177,94,0) 58%),
 .seg button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:9px 10px;border-radius:8px;font-size:14px;font-weight:600;line-height:1.25;min-height:36px}
 .seg button[aria-pressed=true]{background:var(--seg-on);box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.05)}
 .seg button:focus-visible{outline:2px solid var(--accent)}
+.theme{display:grid;gap:8px;margin-top:6px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .dcard.dark{outline:1px solid rgba(255,255,255,.22);outline-offset:-1px}}
+:root[data-theme=dark] .dcard.dark{outline:1px solid rgba(255,255,255,.22);outline-offset:-1px}
 .group{display:grid;gap:7px}
 .group-h{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding-left:16px;font-weight:600}
 .group-b{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
@@ -375,6 +378,11 @@ const barHtml=n=>{const t=n[1]+n[2]+n[3]+n[0];return `<div class="bar" role="img
 function countdown(){const ms=new Date(EXAM.examISO)-new Date();if(ms<=0)return"Exam day";const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d?`${d}d ${h}h`:`${h}h`}
 
 /* ---------- sidebar ---------- */
+/* appearance: Auto follows the device; Light and Dark override it (saved in this browser) */
+const THEME_KEY=KEY.replace("-trainer-v1","-theme");
+let THEME=(()=>{try{return localStorage.getItem(THEME_KEY)||"auto"}catch(e){return "auto"}})();
+const applyTheme=()=>{const r=document.documentElement;if(THEME==="auto")r.removeAttribute("data-theme");else r.dataset.theme=THEME};
+applyTheme();
 function renderSide(){
   const card=(k,name,line,meta,cls="")=>`<button class="dcard ${cls} ${isCur(k)?"cur":""}" style="--card:${COL[k]||"#121214"}" data-go="${k}"><div class="top"><div style="display:grid;gap:3px"><div class="name">${name}</div><div class="line">${line}</div></div><span class="go">${ARROW}</span></div><div class="meta">${meta}</div></button>`;
   const deckMeta=k=>{const l=inCat(k),n=counts(l);return `<span class="pill-dark">${n[3]} / ${l.length} known</span>${dots(n[3],l.length)}`};
@@ -388,7 +396,9 @@ function renderSide(){
     ${card("quiz","Quick quiz",`${QUIZ.length} multiple-choice questions with explanations`,`<span class="pill-dark">Best ${S.best} / ${QUIZ.length}</span>`)}
     ${card("mock","Timed mock",`${EXAM.mockQuestions} questions in ${EXAM.mockMinutes} minutes, then the model outline`,`<span class="pill-dark">${S.end?(left()>0?"Running":"Finished"):"Not started"}</span>`,"dark")}
   </div>
+  <div class="theme"><span class="eyebrow">Appearance</span><div class="seg" role="group" aria-label="Appearance">${[["auto","Auto"],["light","Light"],["dark","Dark"]].map(([t,l])=>`<button data-theme-set="${t}" aria-pressed="${THEME===t}">${l}</button>`).join("")}</div></div>
   <p class="foot">Ratings, drafts and scores are saved in this browser only.</p>`;
+  side.querySelectorAll("[data-theme-set]").forEach(b=>b.onclick=()=>{THEME=b.dataset.themeSet;try{localStorage.setItem(THEME_KEY,THEME)}catch(e){}applyTheme();renderSide()});
   side.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{location.hash=b.dataset.go==="all"?"deck":b.dataset.go});
 }
 function isCur(k){return appEl.dataset.view==="page"||matchMedia("(min-width:900px)").matches?(k==="quiz"||k==="mock"?view===k:view==="deck"&&cat===k):false}
