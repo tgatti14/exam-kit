@@ -16,10 +16,16 @@ Two deliverables, built in this order:
 If only one is asked for, build that one.
 
 ## Step 0 · Set up (ask once, then remember)
-Ask only what the files do not answer, in one short message:
+**First task, before anything else:** check that the session is running in the folder that holds
+all the course material (case, slides, notes, past exams). Ask: "Are we in the folder with all your
+course files? If not, which folder are they in?" If the files are elsewhere, ask the student to
+open the session in that folder (or move the files there) before going on. Everything after this
+reads from that folder.
+
+Then ask only what the files do not answer, in one short message:
 - **The student:** name (for the Claude prompts), school and programme, whether English is their
   first language (sets how plain the writing is), their highlighting colours if they bring a printed case.
-- **Where the course files are**, and where to save the Word report.
+- **Where to save the Word report** (default: the course folder).
 - **The exam:** date and time with time zone, length, platform, open or closed book, number and
   type of questions, penalties, weight in the grade, what may be brought. Unknown → leave it blank
   and say so; never guess.

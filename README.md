@@ -41,6 +41,10 @@ of the answers, plain English, and theory explained wherever it is used.
 
 ## Use
 
+**Work in the course folder.** Put all the course material (case, slides, your notes, past exams,
+exam rules) in one folder and start Claude Code there: the skill reads everything from it. Its
+first question checks that you are in that folder.
+
 Ask Claude Code something like *"Build an exam kit for my Strategy exam; the case and slides are in
 this folder"*, or type `/exam-kit`. It asks once about you and the exam (date, length, format), reads
 the course files, then builds the report and the page, tests the page locally and publishes it.
