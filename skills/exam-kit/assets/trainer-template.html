@@ -263,7 +263,7 @@ Rules:
 - Plain words and short sentences.${EXAM.language?" "+EXAM.language:""} Define each technical term in brackets the first time.
 - Show the logic as a short numbered chain of steps.
 - Tie the theory to a concrete fact about ${EXAM.caseShort} whenever you can.
-- For a multiple-choice question, say why the right option is right and name the mistake behind each wrong option.
+- For a multiple-choice question he has already answered, say why the right option is right and name the mistake behind each wrong option. For one he has not answered yet, follow the NO SPOILERS note below.
 - If the page is wrong or skips a step, say so plainly and give the correct version.
 - At most about 250 words. Plain text only: no markdown, no asterisks, no tables.
 Use exactly these labels, each at the start of its own line (skip "In the case:" if there is no case link):
@@ -272,9 +272,14 @@ Why: the numbered steps.
 In the case: the facts that show it, with case pages when the page gives them.
 In the exam: one sentence on how to use this in a written answer.`;
 
+/* quiz questions not answered yet: Claude explains the terms but never gives the answer away */
+const NOSPOIL="NO SPOILERS: he has NOT answered this multiple-choice question yet. Do not say, hint or imply which option is correct, and do not rule any option in or out, not even indirectly (for example by explaining only one option, or by walking the steps through to one option). Explain the highlighted words and the concept behind them, and how to reason about this kind of question, so he can choose by himself. If he asks for the answer or which option is right, say kindly that you will explain it once he has answered. Skip the 'In the case:' line if it would point to an option.";
+const isOpenQuiz=key=>{const c=CTX[key];return !!(c&&c.quiz&&c.open)};
+/* an explanation that may reveal a quiz answer stays hidden while that question is unanswered */
+const hideDive=(key,d)=>isOpenQuiz(key)&&d.reveals;
 function firstPrompt(key,quote,extra){
   const c=CTX[key]||{title:"",block:""};
-  return `${RULES}\n\nPAGE SECTION: ${c.title}\nTHE BLOCK HE IS READING:\n${c.block.slice(0,4000)}\n\nHIGHLIGHTED PART TO EXPLAIN:\n"""${quote}"""${extra?"\n\nWHAT HE WANTS: "+extra:""}`;
+  return `${RULES}${isOpenQuiz(key)?"\n\n"+NOSPOIL:""}\n\nPAGE SECTION: ${c.title}\nTHE BLOCK HE IS READING:\n${c.block.slice(0,4000)}\n\nHIGHLIGHTED PART TO EXPLAIN:\n"""${quote}"""${extra?"\n\nWHAT HE WANTS: "+extra:""}`;
 }
 function renderAns(el,text){
   el.textContent="";const lab=/^(In short:|Why:|In the case:|In the exam:)/;
@@ -282,7 +287,7 @@ function renderAns(el,text){
     if(m){const b=document.createElement("b");b.textContent=m[1];el.appendChild(b);el.appendChild(document.createTextNode(line.slice(m[1].length)))}else el.appendChild(document.createTextNode(line))});
 }
 function diveEl(key,d,idx){
-  const box=document.createElement("div");box.className="dive";
+  const box=document.createElement("div");box.className="dive";box.dataset.idx=idx;
   const tools=document.createElement("div");tools.className="dtools";
   const lab=document.createElement("span");lab.className="dlab";lab.textContent=d.asked?"Your question":"Explained by Claude";
   const x=document.createElement("button");x.className="btn plain sm";x.type="button";x.textContent="Remove";
@@ -301,11 +306,11 @@ function diveEl(key,d,idx){
     f.addEventListener("submit",ev=>{ev.preventDefault();const v=inp.value.trim();if(v)followUp(key,idx,v)});box.appendChild(f)}
   return box;
 }
-function refresh(key){document.querySelectorAll(`.dives[data-key="${key}"]`).forEach(c=>{c.textContent="";(store[key]||[]).forEach((d,i)=>c.appendChild(diveEl(key,d,i)))})}
+function refresh(key){document.querySelectorAll(`.dives[data-key="${key}"]`).forEach(c=>{c.textContent="";(store[key]||[]).forEach((d,i)=>{if(!hideDive(key,d))c.appendChild(diveEl(key,d,i))})})}
 function fillDives(){document.querySelectorAll(".dives[data-key]").forEach(c=>{if(c.dataset.key)refresh(c.dataset.key)})}
 async function run(key,idx){
   const d=store[key][idx];d.pending=true;d.error="";d.live="";refresh(key);
-  const live=()=>document.querySelectorAll(`.dives[data-key="${key}"] .dive`)[idx]?.querySelector("[data-live]");
+  const live=()=>document.querySelector(`.dives[data-key="${key}"] .dive[data-idx="${idx}"] [data-live]`);
   try{
     const r=await sample(d.msgs.map(m=>({role:m.role,content:m.content})),{modelTier:"default",cache:false,onText:({text})=>{d.live=text;const el=live();if(el)renderAns(el,text)}});
     d.msgs.push({role:"assistant",content:(r&&r.text)||d.live||""});
@@ -316,13 +321,15 @@ async function run(key,idx){
 function startDive(key,quote,extra,asked){
   if(!sample||!key)return;
   store[key]=store[key]||[];
-  store[key].push({quote,asked:asked||"",at:new Date().toISOString(),msgs:[{role:"user",content:firstPrompt(key,quote,extra)}]});
+  store[key].push({quote,asked:asked||"",reveals:!!(CTX[key]&&CTX[key].quiz&&!CTX[key].open),at:new Date().toISOString(),msgs:[{role:"user",content:firstPrompt(key,quote,extra)}]});
   dsave();run(key,store[key].length-1);
   setTimeout(()=>{const c=document.querySelector(`.dives[data-key="${key}"]`);c?.lastElementChild?.scrollIntoView({block:"nearest",behavior:"smooth"})},60);
 }
 function followUp(key,idx,text){
-  const d=store[key][idx];
-  d.msgs.push({role:"user",content:text+"\n\n(Same rules as before: plain words, numbered reasoning, tie it to facts from the case only, at most about 200 words, same labels.)",shown:text});
+  const d=store[key][idx],c=CTX[key];
+  let note="";
+  if(c&&c.quiz){if(c.open)note=" "+NOSPOIL;else{d.reveals=true;note=" He has now answered the question, so you may discuss which option is right and why."}}
+  d.msgs.push({role:"user",content:text+"\n\n(Same rules as before: plain words, numbered reasoning, tie it to facts from the case only, at most about 200 words, same labels."+note+")",shown:text});
   run(key,idx);
 }
 
@@ -457,7 +464,7 @@ function renderQuiz(){
     shell("Quick quiz",`<section class="hero"><span class="eyebrow" style="color:rgba(255,255,255,.85)">Quiz finished</span><h1>${qok} / ${qs.length}</h1><p class="line">${qok>=qs.length*.8?"Strong. Move on to the timed mock.":"Go back to the decks and work the cards you rated Unsure or Didn't know."}</p><button class="cta-white" id="again">New quiz</button></section>`);
     main.querySelector("#again").onclick=()=>{startQuiz();renderQuiz()};return}
   const q=QUIZ[qs[qi]],done=qsel!==null,qk="q"+qs[qi],P=qperm[qs[qi]]||q[1].map((_,k)=>k),LET=o=>"ABCD"[P.indexOf(o)];
-  CTX[qk]={title:"Quick quiz (multiple choice)",block:plain(q[0])+NL+P.map((o,d)=>"ABCD"[d]+". "+plain(q[1][o])).join(NL)+(done?NL+"CORRECT ANSWER: "+LET(q[2])+NL+"HE CHOSE: "+LET(qsel)+NL+"FEEDBACK SHOWN ON THE PAGE: "+plain(q[3]):"")};
+  CTX[qk]={quiz:true,open:!done,title:"Quick quiz (multiple choice)",block:plain(q[0])+NL+P.map((o,d)=>"ABCD"[d]+". "+plain(q[1][o])).join(NL)+(done?NL+"CORRECT ANSWER: "+LET(q[2])+NL+"HE CHOSE: "+LET(qsel)+NL+"FEEDBACK SHOWN ON THE PAGE: "+plain(q[3]):"")};
   shell("Quick quiz",`
   <div class="fmeta"><span>Question ${qi+1} of ${qs.length}</span><span>Score ${qok} · best ${S.best}</span></div>
   ${barHtml({3:qok,2:0,1:qi-qok+(done&&qsel!==q[2]?1:0),0:qs.length-qi})}
