@@ -13,7 +13,9 @@
 
 ## Check
 1. `node --check` on the extracted script.
-2. Count the data: cards per deck, unique fronts, quiz answers in range.
+2. Count the data: cards per deck, unique fronts, quiz answers in range. Open the console: no
+   "Quiz balance" warning. If there is one, rewrite the options of the questions it lists (content
+   rule 10).
 3. Serve the folder: `python -m http.server <port> --bind 127.0.0.1` in the background (pick a free
    port: 8765 may be taken). Open `http://127.0.0.1:<port>/index.html#<view>` in the browser pane.
 4. Desktop 1280×800 and the mobile preset: sidebar, each view, flip and rate (keys space, 1–3,

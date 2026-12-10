@@ -225,14 +225,14 @@ const CATS={all:"All",theory:"Theory",facts:"Case facts",apply:"Apply to the cas
 
 /* ============ quiz: [question, [A,B,C,D], correct index, explanation] ============ */
 const QUIZ=[
-["A resource that is valuable and rare but easy to copy gives…",["Sustained advantage","Parity","Temporary advantage","Unused advantage"],2,"V and R yes, I no → temporary advantage."],
+["A resource that is valuable and rare but easy to copy gives…",["Sustained advantage","Competitive parity","Temporary advantage","Unused advantage"],2,"V and R yes, I no → temporary advantage."],
 ["Low-cost imports taking share from Halden mainly reflect which force?",["Rivalry and new entrants","Supplier power","Substitutes","Buyer backward integration"],0,"Imports are new competitors selling the same product: entry and rivalry."],
 ["Halden's subscription mostly targets which non-customers?",["Soon-to-be","Refusing","Unexplored","Current customers"],1,"People who chose alternatives (transport, cheap bikes) because of the upfront price: refusing non-customers. 40% of pilot users never owned an e-bike."],
-["\"Grow revenue 20% by 2027\" is…",["A guiding policy","A diagnosis","A goal, not a strategy","A coherent action"],2,"It names no obstacle and no way to overcome it."],
+["\"Grow revenue 20% by 2027\" is…",["A guiding policy","A diagnosis of the market","A goal, not a strategy","A set of coherent actions"],2,"It names no obstacle and no way to overcome it."],
 ["Selling Halden's motors to other brands is, on Ansoff,…",["Market penetration","Product development","Market development","Diversification"],3,"New product (components) for a new market (other brands): diversification, related."],
-["Halden's 240 partner repair shops are best described as…",["Parity","A sustained advantage","A temporary advantage","A disadvantage"],1,"Valuable, rare and slow to copy (built over years), and organised through partnerships."],
-["Which option risks 'stuck in the middle'?",["Subscription","Cheaper model line made abroad","Keeping premium sales","Repair hubs"],1,"Still pricier than imports, but less differentiated than today."],
-["Monthly churn of 1.2% means roughly what share of subscribers leave in a year?",["1.2%","About 13%","About 25%","About 50%"],1,"1 − (1 − 0.012)^12 ≈ 13%."],
+["Halden's 240 partner repair shops are best described as…",["Competitive parity","A sustained advantage","A temporary advantage","A competitive disadvantage"],1,"Valuable, rare and slow to copy (built over years), and organised through partnerships."],
+["Which option risks 'stuck in the middle'?",["A rental subscription","A cheaper line made abroad","Staying premium only","Paid repair hubs in cities"],1,"Still pricier than imports, but less differentiated than today."],
+["Monthly churn of 1.2% means roughly what share of subscribers leave in a year?",["1.2%","About 13%","About 25%","About 5%"],1,"1 − (1 − 0.012)^12 ≈ 13%."],
 ];
 
 /* ============ timed mock: q, k (type), o (model outline HTML) ============ */
@@ -432,20 +432,27 @@ function rate(r){const c=order[pos];if(!c)return;S.r[id(c)]=r;save();renderSide(
   if(only==="new"||(only==="weak"&&r===3)){const keep=pos;order=pool();pos=Math.min(keep,Math.max(order.length-1,0));flipped=false;renderDeck()}else move(1)}
 
 /* ---------- quiz ---------- */
-let qi=0,qs=[],qok=0,qsel=null;
-function startQuiz(){qs=QUIZ.map((q,i)=>i);for(let i=qs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[qs[i],qs[j]]=[qs[j],qs[i]]}qi=0;qok=0;qsel=null}
+let qi=0,qs=[],qok=0,qsel=null,qperm={};
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* quiz balance check: options are shuffled on every attempt (no position clue); this warns in the
+   console when the right answer can still be spotted because it is much longer than the others */
+{const len=o=>o.replace(/<[^>]+>/g,"").length;
+ const standout=QUIZ.map((q,i)=>{const L=q[1].map(len),c=L[q[2]],o=Math.max(...L.filter((_,k)=>k!==q[2]));return c>o*1.2&&c-o>=8?i:-1}).filter(i=>i>=0);
+ const longest=QUIZ.filter(q=>{const L=q[1].map(len);return L[q[2]]>Math.max(...L.filter((_,k)=>k!==q[2]))}).length;
+ if(standout.length||longest>QUIZ.length*.35)console.warn("Quiz balance: the right answer is the longest option in "+longest+" of "+QUIZ.length+" questions"+(standout.length?"; it stands out by length in questions "+standout.join(", ")+" (0-based)":""))}
+function startQuiz(){qs=QUIZ.map((q,i)=>i);for(let i=qs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[qs[i],qs[j]]=[qs[j],qs[i]]}qperm={};qs.forEach(i=>{qperm[i]=shuf(QUIZ[i][1].map((_,k)=>k))});qi=0;qok=0;qsel=null}
 function renderQuiz(){
   if(!qs.length)startQuiz();
   if(qi>=qs.length){if(qok>S.best){S.best=qok;save();renderSide()}
     shell("Quick quiz",`<section class="hero"><span class="eyebrow" style="color:rgba(255,255,255,.85)">Quiz finished</span><h1>${qok} / ${qs.length}</h1><p class="line">${qok>=qs.length*.8?"Strong. Move on to the timed mock.":"Go back to the decks and work the cards you rated Unsure or Didn't know."}</p><button class="cta-white" id="again">New quiz</button></section>`);
     main.querySelector("#again").onclick=()=>{startQuiz();renderQuiz()};return}
-  const q=QUIZ[qs[qi]],done=qsel!==null,qk="q"+qs[qi];
-  CTX[qk]={title:"Quick quiz (multiple choice)",block:plain(q[0])+NL+q[1].map((o,i)=>"ABCD"[i]+". "+plain(o)).join(NL)+(done?NL+"CORRECT ANSWER: "+"ABCD"[q[2]]+NL+"HE CHOSE: "+"ABCD"[qsel]+NL+"FEEDBACK SHOWN ON THE PAGE: "+plain(q[3]):"")};
+  const q=QUIZ[qs[qi]],done=qsel!==null,qk="q"+qs[qi],P=qperm[qs[qi]]||q[1].map((_,k)=>k),LET=o=>"ABCD"[P.indexOf(o)];
+  CTX[qk]={title:"Quick quiz (multiple choice)",block:plain(q[0])+NL+P.map((o,d)=>"ABCD"[d]+". "+plain(q[1][o])).join(NL)+(done?NL+"CORRECT ANSWER: "+LET(q[2])+NL+"HE CHOSE: "+LET(qsel)+NL+"FEEDBACK SHOWN ON THE PAGE: "+plain(q[3]):"")};
   shell("Quick quiz",`
   <div class="fmeta"><span>Question ${qi+1} of ${qs.length}</span><span>Score ${qok} · best ${S.best}</span></div>
   ${barHtml({3:qok,2:0,1:qi-qok+(done&&qsel!==q[2]?1:0),0:qs.length-qi})}
   <div class="group" data-dive="${qk}"><div class="qtext" style="padding:0 4px">${q[0]}</div>
-  <div class="group-b">${q[1].map((o,i)=>`<button class="row-i ${done?(i===q[2]?"ok":(qsel===i?"no":"")):""}" data-i="${i}" ${done?"disabled":""}><span class="l">${"ABCD"[i]}</span><span>${o}</span></button>`).join("")}</div></div>
+  <div class="group-b">${P.map((i,d)=>`<button class="row-i ${done?(i===q[2]?"ok":(qsel===i?"no":"")):""}" data-i="${i}" ${done?"disabled":""}><span class="l">${"ABCD"[d]}</span><span>${q[1][i]}</span></button>`).join("")}</div></div>
   ${done?`<div class="expl">${qsel===q[2]?"<b>Right.</b> ":"<b>Not quite.</b> "}${q[3]}</div>${sample?`<button class="btn tinted sm" id="exq" style="justify-self:start">✦ Explain this answer step by step</button>`:""}<button class="btn primary" id="nq">${qi+1<qs.length?"Next question":"See your score"}</button>`:""}
   <div class="dives" data-key="${qk}"></div>`);
   const exq=main.querySelector("#exq");if(exq)exq.onclick=()=>startDive(qk,plain(q[0]),"They want the whole solution explained step by step, including why each wrong option is wrong.");

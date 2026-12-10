@@ -34,3 +34,10 @@ These rules apply to every part of the kit.
 9. **A highlighting code** (when a printed case may be brought; ask the student for theirs, this is the default): yellow = numbers, green = resources
    and strengths, pink = problems, threats, the obstacle, blue = competitors, customers, suppliers,
    regulation, orange = options, decisions, management plans. Highlighting only, no writing.
+10. **Unbiased multiple choice.** The right option must not stand out. Write all four options in
+   the same form (all names, all short clauses, or all full sentences) and at similar length, and
+   make the wrong ones plausible: real terms from the course, common mistakes, true facts that
+   answer a different question. The right answer should be the longest option in no more than about
+   a quarter of the questions. Do not use "all of the above" or "none of the above". The template
+   shuffles the option order on every attempt, so the position of the right answer in the data does
+   not matter.

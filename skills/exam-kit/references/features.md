@@ -36,8 +36,11 @@ numbers, the takeaway, and the link to the exam case ("use it to argue…").
 
 ## Practice
 
-**MCQ quiz.** Data: `QUIZ=[[question, [A,B,C,D], correctIndex, explanation], ...]`. Shuffled order,
-instant feedback, explanation card, score and best score. Explanations say why the right option is
+**MCQ quiz.** Data: `QUIZ=[[question, [A,B,C,D], correctIndex, explanation], ...]`. Shuffled question
+order, and the four options are shuffled again on every attempt, so the right answer is not always in
+the same position. Instant feedback, explanation card, score and best score. A balance check runs at
+load and warns in the console when the right answer is strictly the longest option in more than 35% of the
+questions, or is much longer than every wrong option (over 20% and 8 characters longer). Explanations say why the right option is
 right and the trap in the wrong ones.
 
 **Mock exams marked like the real one.** Same data per mock, fixed order, a timer, answers locked on
