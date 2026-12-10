@@ -23,6 +23,9 @@ each framework applied to the case (apply), the 5-line outline of each likely qu
 Flip with tap or space; rate 1/2/3 (Didn't know / Unsure / Knew it); filters All / Not yet known /
 Never rated; shuffle; reset per deck. Rating key = deck + front text, so keep fronts stable when
 editing, or old ratings are lost.
+Order: every deck opens sorted by rating (Didn't know, then never rated, then Unsure, then Knew it);
+Shuffle mixes the cards inside each group, and going past the last card starts a new round re-sorted
+by the latest ratings.
 
 **Explained formula / theory sheet.** Searchable list (a text input filters rows); each row: name,
 the formula (rendered with KaTeX from cdnjs when there are equations), a plain-English explanation,

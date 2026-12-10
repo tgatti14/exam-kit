@@ -19,7 +19,7 @@ slides, theory notes, past exams) into an **exam-prep kit**:
 | Dashboard and exam countdown; Light / Dark / Auto switch | MCQ quizzes with explanations, options shuffled and length-balanced so the answer never gives itself away | Highlight → Explain this / Ask about this, with follow-ups (no spoilers on unanswered quiz questions) |
 | Study plan to exam day | Mocks scored like the real exam (penalties, grade scale) | One-click "explain this card / this answer / how to tackle this question" |
 | Topics ranked by exam weight | Typed-answer practice | Claude marks your written answers against a model answer |
-| Flashcard decks: theory, facts, apply, model answers | Timed written mock with autosaved drafts | Claude writes new fictional practice cases |
+| Flashcard decks: theory, facts, apply, model answers; cards you missed come back first | Timed written mock with autosaved drafts | Claude writes new fictional practice cases |
 | Explained formula sheet, worked notes, case cards | Self-check against the model outline | Attempts saved in the cloud |
 
 \*The Claude features need the page to run as a [claude.ai artifact](https://claude.ai). Opened

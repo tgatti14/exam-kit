@@ -413,13 +413,17 @@ function shell(title,body){main.innerHTML=`<div class="navbar"><button class="na
 
 /* ---------- deck ---------- */
 function pool(){return inCat(cat).filter(c=>only==="all"||(only==="weak"?(S.r[id(c)]||0)<3:(S.r[id(c)]||0)===0))}
-function build(shuffle){order=pool();if(shuffle){for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}}pos=0;flipped=false}
+/* deck order: Didn't know first, then never rated, then Unsure, then Knew it. Shuffle mixes the cards
+   inside each group; otherwise each group keeps its order. Every new round re-sorts by the latest ratings. */
+const RANK={1:0,0:1,2:2,3:3},rk=c=>RANK[S.r[id(c)]||0];
+function build(shuffle){const b=pool();if(shuffle){for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}}
+  order=b.map((c,i)=>[c,i]).sort((x,y)=>rk(x[0])-rk(y[0])||x[1]-y[1]).map(x=>x[0]);pos=0;flipped=false}
 function renderDeck(){
   const l=inCat(cat),n=counts(l),pn=counts(pool()),c=order[pos],title=cat==="all"?"All flashcards":CATS[cat];
   const dk=c?"c"+hsh(id(c)):"";if(c)CTX[dk]={title:"Flashcard · "+CATS[c[0]]+" · "+c[1],block:"Front: "+plain(c[2])+NL+"Back: "+plain(c[3])};
   shell(title,`
   <section class="hero" style="${cat==="all"?"":""}">
-    <div class="row1"><div style="display:grid;gap:6px"><span class="eyebrow" style="color:rgba(255,255,255,.85)">Flashcards</span><h1>${title}</h1><p class="line">${LINE[cat]}. Flip, then rate yourself honestly.</p>${sample?`<p class="line" style="font-size:14px;opacity:.85">Highlight any text and press ✦ Explain this, or ? Ask about this.</p>`:""}</div><span class="pct frost">${pct(n[3],l.length)}% known</span></div>
+    <div class="row1"><div style="display:grid;gap:6px"><span class="eyebrow" style="color:rgba(255,255,255,.85)">Flashcards</span><h1>${title}</h1><p class="line">${LINE[cat]}. Flip, then rate yourself honestly. Each round starts with the cards you didn't know, then Unsure, then Knew it.</p>${sample?`<p class="line" style="font-size:14px;opacity:.85">Highlight any text and press ✦ Explain this, or ? Ask about this.</p>`:""}</div><span class="pct frost">${pct(n[3],l.length)}% known</span></div>
     <div class="stats frost"><div class="stat"><b>${n[3]}</b><span>Known</span></div><div class="stat"><b>${n[2]}</b><span>Unsure</span></div><div class="stat"><b>${n[1]}</b><span>Not known</span></div></div>
   </section>
   <div class="group"><div class="seg" role="group" aria-label="Which cards">${[["all","All cards"],["weak","Not yet known"],["new","Never rated"]].map(([k,v])=>`<button aria-pressed="${only===k}" data-only="${k}">${v}</button>`).join("")}</div>
@@ -444,9 +448,9 @@ function renderDeck(){
   if(cd){cd.onclick=()=>{if(String(getSelection()||"").trim())return;flip()};const ex=main.querySelector("#exc");if(ex)ex.onclick=()=>startDive(dk,plain(c[2]),"They want the whole card explained: what the idea means, why it is true, and how it applies to "+EXAM.caseShort+".");main.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>rate(+b.dataset.r));main.querySelector("#prev").onclick=()=>move(-1);main.querySelector("#next").onclick=()=>move(1)}
 }
 function flip(){flipped=!flipped;const c=main.querySelector("#card");if(c)c.classList.toggle("flip",flipped)}
-function move(d){if(!order.length)return;pos=(pos+d+order.length)%order.length;flipped=false;renderDeck()}
+function move(d){if(!order.length)return;if(d>0&&pos===order.length-1){build(true);renderDeck();return}pos=(pos+d+order.length)%order.length;flipped=false;renderDeck()}
 function rate(r){const c=order[pos];if(!c)return;S.r[id(c)]=r;save();renderSide();
-  if(only==="new"||(only==="weak"&&r===3)){const keep=pos;order=pool();pos=Math.min(keep,Math.max(order.length-1,0));flipped=false;renderDeck()}else move(1)}
+  if(only==="new"||(only==="weak"&&r===3)){const keep=pos,ok=new Set(pool().map(id));order=order.filter(c=>ok.has(id(c)));pos=Math.min(keep,Math.max(order.length-1,0));flipped=false;renderDeck()}else move(1)}
 
 /* ---------- quiz ---------- */
 let qi=0,qs=[],qok=0,qsel=null,qperm={};
