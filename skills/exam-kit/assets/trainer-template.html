@@ -487,6 +487,14 @@ function left(){return S.end?Math.max(0,S.end-Date.now()):EXAM.mockMinutes*60e3}
 function fmt(ms){const s=Math.ceil(ms/1e3);return `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`}
 function words(t){return (t.trim().match(/\S+/g)||[]).length}
 const esc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+/* draw the mock's questions: the ones seen least often first (ties at random), never the same set twice in a row */
+function drawSet(n){
+  const seen=S.seen||(S.seen={});if(!S.seenInit){S.set.forEach(k=>seen[k]=(seen[k]||0)+1);S.seenInit=1}
+  const cur=new Set(S.set),all=MOCK.map((_,i)=>i),order=a=>a.map(i=>[i,(seen[i]||0)+Math.random()]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
+  const pick=[...order(all.filter(i=>!cur.has(i))),...order(all.filter(i=>cur.has(i)))].slice(0,n);
+  pick.forEach(k=>seen[k]=(seen[k]||0)+1);
+  for(let i=pick.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pick[i],pick[j]]=[pick[j],pick[i]]}
+  return pick}
 function renderMock(){
   const idx=S.set[mq],m=MOCK[idx],txt=S.draft[idx]||"",running=S.end&&left()>0,ck=S.checks[idx]||[],mk="m"+idx;
   CTX[mk]={title:"Timed mock, question "+(mq+1)+" ("+m.k+")",block:"EXAM QUESTION: "+m.q+(reveal[idx]?NL+"MODEL ANSWER OUTLINE SHOWN ON THE PAGE:"+NL+plain(m.o):"")};
@@ -513,7 +521,7 @@ function renderMock(){
   main.querySelectorAll("[data-c]").forEach(x=>x.onchange=()=>{const a=S.checks[idx]||[];a[+x.dataset.c]=x.checked;S.checks[idx]=a;save()});
   main.querySelector("#go").onclick=e=>{const b=e.currentTarget;if(S.end&&!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to restart the clock";return}S.end=Date.now()+EXAM.mockMinutes*60e3;save();renderAll()};
   main.querySelector("#draw").onclick=e=>{const b=e.currentTarget;if(Object.keys(S.draft).length&&!b.dataset.sure){b.dataset.sure=1;b.textContent="This clears your drafts: tap again";return}
-    const p=MOCK.map((m,i)=>i);for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}S.set=p.slice(0,EXAM.mockQuestions).sort((a,b)=>a-b);S.draft={};S.checks={};S.end=0;reveal={};mq=0;save();renderAll()};
+    S.set=drawSet(EXAM.mockQuestions);S.draft={};S.checks={};S.end=0;reveal={};mq=0;save();renderAll()};
 }
 setInterval(()=>{const t=document.getElementById("tm");if(view==="mock"&&t&&S.end)t.textContent=fmt(left())},1000);
 

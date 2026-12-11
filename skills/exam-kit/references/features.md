@@ -52,6 +52,9 @@ adds a NO SPOILERS note while `CTX[qk].open` is true). Explanations asked after 
 **Mock exams marked like the real one.** Same data per mock, fixed order, a timer, answers locked on
 submit, then the real exam's scoring: e.g. +1 right, −0.25 wrong, blank 0, then
 `grade = points × 20 / max`. Show the grade and each question's explanation. Allow "leave blank".
+Drawing a new set picks the questions seen least often (ties at random), never repeats the current set,
+and shuffles their order (`drawSet`). Write at least three times as many mock questions as one mock
+uses, so redraws bring new ones.
 
 **Typed-answer practice set.** A question with a number or short text answer, an input, "Check",
 tolerance for rounding, then the worked solution line by line.
